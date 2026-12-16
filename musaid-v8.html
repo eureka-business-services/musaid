@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0d">
+<meta name="description" content="Musaid — a private assistant. Local by default; one optional, clearly marked cloud level.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25'%3E%3Cstop offset='0%25' stop-color='%23ffb08a'/%3E%3Cstop offset='48%25' stop-color='%23f0513f'/%3E%3Cstop offset='92%25' stop-color='%23520f12'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='46' fill='url(%23g)'/%3E%3C/svg%3E">
+<title>Musaid - a private local assistant</title>
+<style>
+  :root{
+    --bg:#0a0a0d; --bg2:#101014;
+    --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.075);
+    --line:rgba(255,255,255,.09); --hairline:rgba(255,255,255,.055);
+    --text:#f2f2f4; --dim:#a8a8b0; --faint:#6f6f78;
+    --ember:#f0513f; --ember2:#ff8a5c; --emberdeep:#5a1210;
+    --cloud:#6b93ff; --cloud2:#a9c1ff; --clouddeep:#101c4e;
+    --ok:#43c98a; --warn:#e8b93f;
+    --r-lg:22px; --r-md:16px;
+    --blur:saturate(1.5) blur(22px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15.5px;line-height:1.65;min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(560px 340px at 50% -60px, rgba(240,81,63,.14), transparent 70%),
+      radial-gradient(900px 600px at 85% 110%, rgba(107,147,255,.05), transparent 70%);}
+  ::selection{background:rgba(240,81,63,.35)}
+  ::placeholder{color:var(--faint);opacity:1}
+  :focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px;border-radius:8px}
+
+  /* ===== slim top bar (ChatGPT-style restraint) ===== */
+  .topbar{position:sticky;top:0;z-index:30;width:100%;max-width:760px;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 16px 8px;
+    background:linear-gradient(to bottom, rgba(10,10,13,.92), rgba(10,10,13,.55) 78%, rgba(10,10,13,0));
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .wordmark{font-size:15px;font-weight:650;letter-spacing:-.015em}
+  .wordmark .ar{color:var(--dim);font-weight:550}
+  .setbtn{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;
+    background:var(--glass);border:1px solid var(--hairline);color:var(--dim);
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    transition:color .15s,background .15s,transform .15s}
+  .setbtn:hover{color:var(--text);background:var(--glass2)}
+  .setbtn svg{width:17px;height:17px}
+  .setbtn .mdot{position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;
+    background:var(--ember);box-shadow:0 0 8px rgba(240,81,63,.75)}
+
+  .wrap{position:relative;z-index:1;width:100%;max-width:760px;padding:6px 20px 60px;display:flex;flex-direction:column;gap:14px}
+  .glass{background:var(--glass);border:1px solid var(--hairline);border-radius:var(--r-lg);
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    box-shadow:0 18px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06)}
+
+  /* ===== compact hero: orb + status ===== */
+  .hero{padding:14px 16px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:-60% -20% auto;height:240px;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(240,81,63,.14), transparent 72%)}
+  .orbstage{position:relative;width:64px;height:64px;display:grid;place-items:center;flex:none}
+  .orb{width:44px;height:44px;border-radius:50%;position:relative;z-index:2;
+    background:radial-gradient(circle at 34% 28%, #ffb08a, var(--ember) 46%, var(--emberdeep) 94%);
+    box-shadow:0 0 30px rgba(240,81,63,.4), 0 0 80px rgba(240,81,63,.15), inset 0 0 18px rgba(0,0,0,.5);
+    animation:breathe 4.2s ease-in-out infinite;transition:filter .4s, box-shadow .4s, background .4s}
+  .orb::after{content:"";position:absolute;inset:13%;border-radius:50%;
+    background:radial-gradient(circle at 62% 34%, rgba(255,255,255,.5), transparent 56%)}
+  .ring{position:absolute;inset:0;border-radius:50%;z-index:1;
+    background:conic-gradient(from 0deg, transparent 0 70%, rgba(255,138,92,.75) 82%, transparent 96%);
+    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+    mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+    animation:orbit 7s linear infinite;opacity:.8}
+  .orb.cloud{background:radial-gradient(circle at 34% 28%, var(--cloud2), var(--cloud) 46%, var(--clouddeep) 94%);
+    box-shadow:0 0 30px rgba(107,147,255,.45), 0 0 80px rgba(107,147,255,.18), inset 0 0 18px rgba(0,0,0,.5)}
+  .orbstage.cloud .ring{background:conic-gradient(from 0deg, transparent 0 70%, rgba(169,193,255,.8) 82%, transparent 96%)}
+  .orb.thinking{animation:spin 1.05s linear infinite;filter:saturate(1.4)}
+  .orb.speaking{animation:pulse .85s ease-in-out infinite}
+  .orb.demo{filter:grayscale(.92);box-shadow:0 0 16px rgba(168,168,176,.16), inset 0 0 18px rgba(0,0,0,.5)}
+  .orbstage.demo .ring{opacity:.18}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  @keyframes spin{from{transform:rotate(0) scale(1.05)}to{transform:rotate(360deg) scale(1.05)}}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+  @keyframes orbit{to{transform:rotate(360deg)}}
+  .statuspill{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);letter-spacing:.015em;
+    background:rgba(255,255,255,.05);border:1px solid var(--hairline);border-radius:999px;padding:5px 13px;min-height:28px;
+    max-width:100%;position:relative;z-index:2}
+  .statuspill .dot{width:6px;height:6px;border-radius:50%;background:var(--faint);flex:none}
+  .statuspill.st-local .dot{background:var(--ok);box-shadow:0 0 8px rgba(67,201,138,.8)}
+  .statuspill.st-cloud .dot{background:var(--cloud);box-shadow:0 0 8px rgba(107,147,255,.8)}
+  #status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ===== level picker: compact segmented control ===== */
+  .tiers{display:flex;gap:4px;padding:4px;border-radius:16px;
+    background:var(--glass);border:1px solid var(--hairline);
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+  .tier{position:relative;border:1px solid transparent;background:transparent;border-radius:12px;
+    color:var(--dim);padding:7px 4px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;
+    flex:1;min-width:0;transition:background .18s, border-color .18s, box-shadow .18s;text-align:center}
+  .tier:hover{background:var(--glass2)}
+  .tier .ticon{width:15px;height:15px;margin-bottom:1px;opacity:.85}
+  .tier .ticon svg{width:100%;height:100%;display:block}
+  .tier b{color:var(--dim);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .tier small{font-size:9.5px;color:var(--faint);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .tier small.state{font-weight:600;letter-spacing:.01em}
+  .tier.on{background:linear-gradient(180deg, rgba(240,81,63,.16), rgba(240,81,63,.05));
+    border-color:rgba(240,81,63,.45);box-shadow:0 4px 16px rgba(240,81,63,.14), inset 0 1px 0 rgba(255,255,255,.07)}
+  .tier.on b{color:var(--text)}
+  .tier.on small.state{color:var(--ember2)}
+  .tier.cloud{border-style:dashed;border-color:rgba(107,147,255,.35)}
+  .tier.cloud.on{border-style:solid;border-color:rgba(107,147,255,.55);
+    background:linear-gradient(180deg, rgba(107,147,255,.17), rgba(107,147,255,.05));
+    box-shadow:0 4px 16px rgba(107,147,255,.16), inset 0 1px 0 rgba(255,255,255,.07)}
+  .tier.cloud.on b{color:var(--cloud2)}
+  .tier.cloud.on small.state{color:var(--cloud2)}
+
+  /* ===== setup card (only when no real brain) ===== */
+  .setup{position:relative;overflow:hidden;padding:20px 18px;border-radius:var(--r-lg);
+    background:linear-gradient(180deg, rgba(240,81,63,.10), rgba(255,255,255,.035) 55%);
+    border:1px solid rgba(240,81,63,.32);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    box-shadow:0 18px 50px rgba(0,0,0,.35), 0 0 40px rgba(240,81,63,.10), inset 0 1px 0 rgba(255,255,255,.07)}
+  .setup h2{font-size:16px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+  .setup h2 .sic{width:19px;height:19px;flex:none}
+  .setup .sub{color:var(--dim);font-size:12.5px;margin-top:4px;line-height:1.55}
+  .pathtoggle{display:flex;gap:4px;background:rgba(0,0,0,.3);border:1px solid var(--hairline);border-radius:12px;padding:4px;margin:13px 0 2px}
+  .pathtoggle button{flex:1;border:none;background:transparent;color:var(--dim);border-radius:9px;padding:7px 6px;
+    font-size:12.5px;font-weight:600;cursor:pointer;transition:background .15s,color .15s;min-height:36px}
+  .pathtoggle button.sel{background:var(--glass2);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+  .steps{display:flex;flex-direction:column;gap:11px;margin-top:13px}
+  .step{display:flex;gap:11px;align-items:flex-start}
+  .step .n{flex:none;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(240,81,63,.16);border:1px solid rgba(240,81,63,.4);color:var(--ember2);
+    font-size:11.5px;font-weight:700;margin-top:1px}
+  .step.cloudpath .n{background:rgba(107,147,255,.14);border-color:rgba(107,147,255,.45);color:var(--cloud2)}
+  .step .txt{font-size:13.5px;color:var(--text);line-height:1.55;padding-top:1px}
+  .step .txt .dimline{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+  code.inline{background:rgba(255,255,255,.09);border:1px solid var(--hairline);padding:1.5px 7px;border-radius:7px;
+    font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ember2);white-space:nowrap}
+  .cmdrow{display:flex;align-items:center;gap:8px;margin-top:7px;background:rgba(0,0,0,.35);border:1px solid var(--hairline);
+    border-radius:11px;padding:7px 7px 7px 12px}
+  .cmdrow code{flex:1;font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);overflow-x:auto;white-space:nowrap}
+  .mini{flex:none;background:rgba(255,255,255,.08);border:1px solid var(--hairline);color:var(--dim);border-radius:8px;
+    padding:5px 11px;font-size:11.5px;font-weight:600;cursor:pointer;min-height:30px;transition:color .15s,background .15s}
+  .mini:hover{color:var(--text);background:rgba(255,255,255,.13)}
+  .keyrow2{display:flex;gap:8px;margin-top:7px}
+  .keyrow2 input{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid var(--hairline);border-radius:11px;
+    color:var(--text);padding:10px 13px;font-size:13.5px;outline:none;transition:border-color .15s}
+  .keyrow2 input:focus{border-color:rgba(107,147,255,.55)}
+  .honest{margin-top:13px;padding-top:12px;border-top:1px solid var(--hairline);font-size:11.5px;color:var(--dim);line-height:1.55;display:flex;gap:8px;align-items:flex-start}
+  .honest .sic{width:15px;height:15px;flex:none;margin-top:1px;opacity:.8}
+  .setupdone{display:flex;gap:10px;align-items:center;margin-top:12px}
+  .setup .dismiss{position:absolute;top:12px;right:14px;background:none;border:none;color:var(--faint);font-size:11.5px;cursor:pointer;padding:4px}
+  .setup .dismiss:hover{color:var(--dim);text-decoration:underline}
+
+  /* ===== slim ribbons (honesty moments, only when relevant) ===== */
+  .ribbon{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;letter-spacing:.01em;
+    border-radius:12px;padding:7px 13px;border:1px solid;line-height:1.5;text-align:center}
+  .ribbon.demo{color:#e6c36a;border-color:rgba(232,185,63,.35);background:rgba(232,185,63,.06)}
+  .ribbon.ok{color:#8fddba;border-color:rgba(67,201,138,.35);background:rgba(67,201,138,.07)}
+  .ribbon.cloud{color:var(--cloud2);border-color:rgba(107,147,255,.4);background:rgba(107,147,255,.08)}
+  .ribbon b{font-weight:650}
+  .ribbon .reopen{background:none;border:none;color:inherit;text-decoration:underline;text-underline-offset:2px;font-size:11.5px;cursor:pointer;opacity:.85}
+</style>
+<style>
+  /* ===== chat (the hero) ===== */
+  .chat{display:flex;flex-direction:column;gap:6px;min-height:110px}
+  .msg{font-size:15.5px;line-height:1.68;white-space:pre-wrap;word-break:break-word;animation:rise .25s cubic-bezier(.2,.7,.3,1)}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .msg.user{align-self:flex-end;max-width:82%;color:#fff;
+    background:linear-gradient(160deg, rgba(240,81,63,.85), rgba(184,31,45,.85));
+    border:1px solid rgba(255,255,255,.12);border-radius:20px 20px 6px 20px;padding:10px 16px;margin:7px 0;
+    box-shadow:0 8px 24px rgba(240,81,63,.18)}
+  .msg.bot{align-self:flex-start;max-width:100%;padding:7px 2px;margin:0}
+  .metarow{display:flex;align-items:center;gap:10px;margin-top:7px}
+  .meta{font-size:11px;color:var(--faint);letter-spacing:.02em}
+  .copybtn{flex:none;display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.05);border:1px solid var(--hairline);
+    color:var(--faint);font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;cursor:pointer;min-height:26px;transition:color .15s,background .15s}
+  .copybtn:hover{color:var(--text);background:rgba(255,255,255,.1)}
+  .think{margin:7px 0 9px;border:1px solid var(--hairline);border-left:2px solid rgba(240,81,63,.5);
+    padding:8px 14px;background:rgba(255,255,255,.03);border-radius:12px}
+  .think summary{cursor:pointer;font-size:11.5px;color:var(--dim);user-select:none;font-weight:600;letter-spacing:.02em}
+  .think p{font-size:13px;color:var(--dim);margin-top:7px;font-style:italic;line-height:1.6}
+
+  /* ===== suggestion chips ===== */
+  .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;padding:4px 0}
+  .chips.hidden{display:none}
+  .chip{border:1px solid var(--hairline);background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    color:var(--dim);border-radius:999px;padding:9px 16px;font-size:13px;cursor:pointer;min-height:38px;
+    transition:transform .16s,border-color .16s,color .16s,background .16s}
+  .chip:hover{color:var(--text);border-color:rgba(240,81,63,.4);background:var(--glass2);transform:translateY(-1px)}
+
+  /* ===== confirm card (cloud consent, destructive actions) ===== */
+  .confirm{align-self:stretch;border-radius:var(--r-md);padding:16px 18px;margin:7px 0;animation:rise .25s ease-out;
+    background:linear-gradient(180deg, rgba(107,147,255,.12), rgba(255,255,255,.04));
+    border:1px solid rgba(107,147,255,.35);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+  .confirm.warn{background:linear-gradient(180deg, rgba(232,185,63,.10), rgba(255,255,255,.04));border-color:rgba(232,185,63,.35)}
+  .confirm p{font-size:13.5px;line-height:1.6;margin-bottom:13px;color:var(--text)}
+  .confirm .row{display:flex;gap:9px}
+  button{font:inherit;cursor:pointer}
+  .btn{border:none;border-radius:999px;padding:9px 20px;font-size:13px;font-weight:650;min-height:38px;
+    background:linear-gradient(160deg,#fff,#e8e8ec);color:#141416;transition:transform .15s,box-shadow .15s}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .btn.ember{background:linear-gradient(160deg,var(--ember2),var(--ember));color:#fff;box-shadow:0 6px 20px rgba(240,81,63,.3)}
+  .btn.cloudy{background:linear-gradient(160deg,var(--cloud2),var(--cloud));color:#0c1230;box-shadow:0 6px 20px rgba(107,147,255,.3)}
+  .btn.ghost{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--dim);box-shadow:none}
+  .btn.ghost:hover{color:var(--text);background:rgba(255,255,255,.1);transform:none;box-shadow:none}
+
+  /* ===== composer ===== */
+  .dock{position:sticky;bottom:0;z-index:5;padding:10px 0 calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(to bottom, rgba(10,10,13,0), var(--bg) 38%)}
+  .composer{display:flex;gap:9px;align-items:center;border-radius:999px;padding:7px 7px 7px 20px;
+    background:rgba(24,24,29,.82);border:1px solid var(--line);
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    box-shadow:0 14px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);transition:border-color .2s, box-shadow .2s}
+  .composer:focus-within{border-color:rgba(240,81,63,.5);box-shadow:0 14px 40px rgba(0,0,0,.45), 0 0 0 4px rgba(240,81,63,.12), inset 0 1px 0 rgba(255,255,255,.06)}
+  .composer input{flex:1;background:transparent;border:none;color:var(--text);font-size:16px;outline:none;padding:9px 0;min-width:0}
+  .composer button{flex:none;width:42px;height:42px;border:none;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(160deg,var(--ember2),var(--ember));color:#fff;transition:transform .15s, box-shadow .15s;
+    box-shadow:0 6px 18px rgba(240,81,63,.35)}
+  .composer button:hover{transform:scale(1.06)}
+  .composer button svg{width:17px;height:17px}
+
+  /* ===== settings drawer (everything secondary lives here) ===== */
+  .backdrop{position:fixed;inset:0;background:rgba(5,5,8,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+  .backdrop.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;height:100dvh;width:min(430px,94vw);z-index:50;
+    background:rgba(15,15,19,.94);border-left:1px solid var(--line);
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    transform:translateX(103%);transition:transform .3s cubic-bezier(.2,.8,.25,1);
+    display:flex;flex-direction:column;box-shadow:-24px 0 60px rgba(0,0,0,.5)}
+  .drawer.open{transform:none}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:16px 18px 12px;border-bottom:1px solid var(--hairline)}
+  .drawer-head h2{font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .drawer-close{background:rgba(255,255,255,.06);border:1px solid var(--hairline);color:var(--dim);
+    width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;transition:color .15s,background .15s}
+  .drawer-close:hover{color:var(--text);background:rgba(255,255,255,.12)}
+  .drawer-close svg{width:14px;height:14px}
+  .drawer-body{flex:1;overflow-y:auto;padding:14px 16px 44px;display:flex;flex-direction:column;gap:12px;
+    -webkit-overflow-scrolling:touch}
+  .dcard{background:var(--glass);border:1px solid var(--hairline);border-radius:var(--r-md);padding:15px 16px 13px}
+  .dcard h3{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.16em;font-weight:650;
+    margin-bottom:11px;display:flex;align-items:center;gap:8px}
+  .dcard h3 .sic{width:14px;height:14px;opacity:.75}
+  .dcard .kv{display:flex;justify-content:space-between;gap:16px;font-size:12.5px;padding:7px 0;border-bottom:1px solid var(--hairline)}
+  .dcard .kv:last-of-type{border-bottom:none}
+  .dcard .kv span:first-child{color:var(--dim)}
+  .dcard .kv span:last-child{color:var(--faint);text-align:right;max-width:62%;word-break:break-word}
+  .facts li{font-size:13.5px;margin:6px 0 6px 18px;color:var(--text)}
+  .facts{margin-bottom:2px}
+  .muted{color:var(--faint);font-size:12px}
+  .dcard .lbl{display:block;font-size:11.5px;color:var(--dim);margin:12px 0 0;font-weight:600}
+  .dcard input{width:100%;margin-top:6px;background:rgba(0,0,0,.3);border:1px solid var(--hairline);border-radius:11px;
+    color:var(--text);padding:10px 13px;font-size:13px;outline:none;transition:border-color .15s}
+  .dcard input:focus{border-color:rgba(255,255,255,.28)}
+  .dcard .note{font-size:11px;color:var(--faint);margin-top:9px;line-height:1.55}
+  .dcard .keyrow{display:flex;gap:7px;align-items:center}
+  .dcard .keyrow input{flex:1;margin-top:6px}
+  .dcard .keyrow button{flex:none;margin-top:6px;background:rgba(255,255,255,.06);border:1px solid var(--hairline);
+    color:var(--dim);border-radius:11px;padding:9px 13px;font-size:11px;font-weight:600;min-height:38px}
+  .dcard .keyrow button:hover{color:var(--text)}
+  .dcard .actions{display:flex;flex-direction:column;gap:8px}
+  .dcard .actions .btn{width:100%}
+
+  #selftest{display:none;font-size:11px;color:var(--ok);white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .sic{stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  @media (max-width:620px){
+    .wrap{padding:4px 14px 46px;gap:12px}
+    .msg.user{max-width:88%}
+    .hero{padding:12px 14px}
+    .orbstage{width:56px;height:56px}
+    .orb{width:38px;height:38px}
+    .tier b{font-size:11px}
+    .tier small{font-size:9px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .orb,.ring{animation:none}
+    .msg,.confirm{animation:none}
+    .drawer,.backdrop{transition:none}
+    *{transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="wordmark"><span class="ar" lang="ar">مساعد</span> · Musaid</div>
+  <button class="setbtn" id="settingsBtn" type="button" aria-label="Settings, memory and privacy">
+    <svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span class="mdot" id="memDot" hidden></span>
+  </button>
+</div>
+<div class="wrap">
+  <section class="hero glass" aria-label="Assistant status">
+    <div class="orbstage demo" id="orbstage">
+      <div class="ring" aria-hidden="true"></div>
+      <div class="orb demo" id="orb" aria-hidden="true"></div>
+    </div>
+    <div class="statuspill" id="statuspill"><span class="dot" aria-hidden="true"></span><span id="status" role="status" aria-live="polite">starting…</span></div>
+  </section>
+
+  <div class="tiers" id="tiers" role="group" aria-label="Brain level"></div>
+
+  <section class="setup" id="setupCard" hidden aria-label="Set up the real brain">
+    <button class="dismiss" id="setupDismiss" type="button">explore the demo first</button>
+    <h2><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 5.3L20 8.2l-4 4 1 5.8-5-2.8-5 2.8 1-5.8-4-4 5.6-.9z"/></svg><span id="setupTitle">Give Musaid its real brain</span></h2>
+    <p class="sub" id="setupSub">Right now you are seeing scripted demo answers. One minute of setup turns every answer real.</p>
+    <div class="pathtoggle" role="group" aria-label="Setup path">
+      <button id="pathPhone" type="button">On this phone</button>
+      <button id="pathComputer" type="button">On this computer</button>
+    </div>
+    <div class="steps" id="setupSteps"></div>
+    <div class="honest" id="setupHonest"></div>
+  </section>
+
+  <div class="ribbon demo" id="demoBanner" hidden>
+    <span><b>Demo brain</b> — answers are scripted samples.</span>
+    <button class="reopen" id="setupReopen" type="button" hidden>set up the real brain</button>
+  </div>
+  <div class="ribbon ok" id="liveBanner" hidden></div>
+  <div class="ribbon cloud" id="cloudBanner" hidden><span><b>Cloud on.</b> Your questions and saved memory go to NVIDIA. Tap a local level for fully private.</span></div>
+
+  <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversation"></div>
+  <div class="chips" id="chips" hidden></div>
+
+  <div class="dock">
+    <div class="composer">
+      <input id="in" type="text" placeholder="Ask something, or try: remember that I like karak" autocomplete="off" aria-label="Message Musaid" enterkeyhint="send">
+      <button id="send" type="button" aria-label="send"><svg viewBox="0 0 24 24" class="sic" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </div>
+  </div>
+
+  <div id="selftest"></div>
+</div>
+
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Settings, memory and privacy">
+  <div class="drawer-head">
+    <h2>Settings · <span lang="ar">الإعدادات</span></h2>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close settings">
+      <svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body">
+    <section class="dcard" aria-label="Memory">
+      <h3><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a7 7 0 0 1 7 7c0 2-1 3.5-2 5v3h-10v-3c-1-1.5-2-3-2-5a7 7 0 0 1 7-7z"/><path d="M9.5 21h5"/></svg>Memory · <span lang="ar">الذاكرة</span></h3>
+      <ul class="facts" id="facts"><li class="muted">Nothing remembered yet.</li></ul>
+    </section>
+
+    <section class="dcard" aria-label="Brain settings">
+      <h3><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 3.9 4.2.7-3 3 .7 4.2-3.7-2-3.7 2 .7-4.2-3-3 4.2-.7z"/></svg>Brain settings</h3>
+      <label class="lbl" for="mFast">Fast level — local model name</label>
+      <input id="mFast" placeholder="Fast model">
+      <label class="lbl" for="mBal">Balanced level — local model name</label>
+      <input id="mBal" placeholder="Balanced model">
+      <label class="lbl" for="mDeep">Deep level — local model name</label>
+      <input id="mDeep" placeholder="Deep model">
+      <label class="lbl" for="mCloud">Cloud level — NVIDIA model name</label>
+      <input id="mCloud" placeholder="Cloud model (NVIDIA)">
+      <label class="lbl" for="nvKey">NVIDIA API key (from build.nvidia.com)</label>
+      <div class="keyrow">
+        <input id="nvKey" type="password" placeholder="NVIDIA API key from build.nvidia.com" autocomplete="off">
+        <button id="nvKeyDel" type="button">remove key</button>
+      </div>
+      <p class="note">The key is stored only in this browser, on this device, and is used solely when the Cloud level is on. Nothing here is sent anywhere else.</p>
+    </section>
+
+    <section class="dcard" aria-label="Privacy">
+      <h3><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg>Privacy · <span lang="ar">الخصوصية</span></h3>
+      <div class="kv"><span>Local levels contact</span><span>only 127.0.0.1:11434 (tested)</span></div>
+      <div class="kv"><span>Local answers</span><span>computed on this computer; “:cloud” model names are blocked on local levels</span></div>
+      <div class="kv"><span>Cloud level (NVIDIA)</span><span>optional, off by default; questions and saved memory go to integrate.api.nvidia.com only while it is on</span></div>
+      <div class="kv"><span>NVIDIA key</span><span>stored in this browser only; sent only to NVIDIA, only while Cloud is on</span></div>
+      <div class="kv"><span>Your data</span><span>lives in this browser, on this device; each browser keeps its own memory, chats and key</span></div>
+      <div class="kv"><span>Opened as a file:// page</span><span>keep this file in its own folder — Chrome shares one localStorage across local files</span></div>
+    </section>
+
+    <section class="dcard" aria-label="Actions">
+      <div class="actions">
+        <button class="btn ghost" id="newchat" type="button">New chat (clears this conversation from this device)</button>
+        <button class="btn ghost wipe" id="wipe" type="button">Erase my saved data on this device</button>
+      </div>
+    </section>
+  </div>
+</aside>
+<div class="backdrop" id="backdrop"></div>
+<script>
+"use strict";
+/* Musaid prototype — original code, no third-party assets.
+   Reference only: the public OpenUltron README (Apache-2.0 project). No code copied. */
+
+/* Hardcoded on purpose: no URL-parameter overrides. A link must never be able
+   to redirect the brain, the chats, the memory or the NVIDIA key to another host. */
+const BRAIN = "http://127.0.0.1:11434";
+const NV_HOST = "https://integrate.api.nvidia.com";
+const $ = id => document.getElementById(id);
+const orb = $("orb"), orbstage = $("orbstage"), statusEl = $("status"), statuspill = $("statuspill"), chat = $("chat"), input = $("in");
+
+const TIER_ICONS = {
+  fast: '<svg class="sic" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
+  bal: '<svg class="sic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+  deep: '<svg class="sic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 1 6 6c0 2.2-1.2 3.6-2.2 4.8-.7.9-.8 1.6-.8 2.2H9c0-.6-.1-1.3-.8-2.2C7.2 12.6 6 11.2 6 9a6 6 0 0 1 6-6z"/><path d="M9.5 19h5M10.5 21.5h3"/></svg>',
+  nvcloud: '<svg class="sic" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 6.9z"/></svg>'
+};
+const TIERS = [
+  {id:"fast",    name:"Fast",     ar:"سريع",   def:"qwen3:1.7b", hint:"quick answers · ~2 GB RAM"},
+  {id:"bal",     name:"Balanced", ar:"متوازن", def:"qwen3:4b",   hint:"everyday reasoning · ~4–6 GB RAM"},
+  {id:"deep",    name:"Deep",     ar:"عميق",   def:"qwen3:8b",   hint:"thinks step by step · 8 GB+ RAM"},
+  {id:"nvcloud", name:"Cloud",    ar:"سحابي",  def:"qwen/qwen4-35b-a3b", hint:"optional · NVIDIA cloud · leaves this device"}
+];
+const CHIPS = [
+  "What can you do?",
+  "Remember that I like karak",
+  "What do you remember?",
+  "Why is the sky blue?"
+];
+/* ---------- local memory (never leaves the device) ---------- */
+let STORE_NS = "musaid:";   // selftest/script modes switch this to an isolated namespace
+function storeGet(k, d){ try{ return JSON.parse(localStorage.getItem(STORE_NS+k)) ?? d; }catch(e){ return d; } }
+function storeSet(k, v){ try{ localStorage.setItem(STORE_NS+k, JSON.stringify(v)); }catch(e){} }
+function storeDelAll(){ try{ Object.keys(localStorage).filter(k=>k.startsWith(STORE_NS)).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
+const store = { get: storeGet, set: storeSet, del: storeDelAll };
+
+let tier = "bal";           // local default; cloud is never auto-selected
+let live = false;           // is a real local brain reachable
+let models = [];            // models installed in Ollama
+let nvConsent = store.get("nvconsent", false); // user explicitly allowed the cloud level on this device
+
+const MODEL_DEFAULTS = {fast:"qwen3:1.7b", bal:"qwen3:4b", deep:"qwen3:8b", nvcloud:"qwen/qwen4-35b-a3b"};
+let facts = store.get("facts", []);
+let modelPrefs = Object.assign({}, MODEL_DEFAULTS, store.get("models", {}));
+let history = store.get("history", []);
+let setupDismissed = store.get("setupdismissed", false);
+const nvKey = () => store.get("nvkey", "");
+function useIsolatedStore(){           // validation modes: never touch real user data
+  STORE_NS = "musaid-selftest:";
+  facts = []; history = []; nvConsent = false; setupDismissed = false;
+  modelPrefs = Object.assign({}, MODEL_DEFAULTS);
+}
+function restoreRealStore(){
+  storeDelAll();                        // still the test namespace: removes only test keys
+  STORE_NS = "musaid:";
+  facts = store.get("facts", []); history = store.get("history", []); nvConsent = store.get("nvconsent", false);
+  setupDismissed = store.get("setupdismissed", false);
+  modelPrefs = Object.assign({}, MODEL_DEFAULTS, store.get("models", {}));
+}
+
+function renderFacts(){
+  const ul = $("facts");
+  ul.innerHTML = facts.length ? "" : '<li class="muted">Nothing remembered yet.</li>';
+  facts.forEach(f => { const li = document.createElement("li"); li.textContent = f; ul.appendChild(li); });
+  $("memDot").hidden = facts.length === 0;
+}
+
+/* ---------- suggestion chips ---------- */
+function renderChips(){
+  const box = $("chips");
+  box.innerHTML = "";
+  CHIPS.forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = t;
+    b.onclick = () => { handle(t); };
+    box.appendChild(b);
+  });
+  box.hidden = false;
+  box.classList.remove("hidden");
+}
+function hideChips(){ const box = $("chips"); box.classList.add("hidden"); box.hidden = true; }
+
+/* ---------- tiers UI (compact segmented picker) ---------- */
+function renderTiers(){
+  const box = $("tiers"); box.innerHTML = "";
+  TIERS.forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tier" + (t.id === "nvcloud" ? " cloud" : "") + (t.id===tier ? " on" : "");
+    b.dataset.tier = t.id;
+    b.setAttribute("aria-pressed", t.id === tier ? "true" : "false");
+    b.setAttribute("aria-label", t.name + " brain level" + (t.id === "nvcloud" ? " (cloud, data leaves this device)" : " (local)"));
+    let sub;
+    if (t.id === "nvcloud"){
+      sub = nvKey() ? (tier === "nvcloud" ? "active · leaves device" : "key saved ✓") : "needs key";
+    } else {
+      const installed = isInstalled(modelPrefs[t.id]);
+      sub = live ? (installed ? "ready ✓" : "not pulled") : modelPrefs[t.id];
+    }
+    b.innerHTML = `<span class="ticon">${TIER_ICONS[t.id]}</span><b><span class="arn">${t.ar} · </span>${t.name}</b><small class="state">${sub}</small>`;
+    b.onclick = () => selectTier(t.id);
+    box.appendChild(b);
+  });
+  $("cloudBanner").hidden = tier !== "nvcloud";
+}
+function isInstalled(pref){ return models.some(m => m === pref); }   // exact name:tag, not family prefix
+function say(kind, text){ statusEl.textContent = text; }
+function readyStatus(){
+  return tier === "nvcloud" ? "ready — Cloud level (NVIDIA): data leaves this device"
+       : live ? "ready — local brain" : "ready — demo brain";
+}
+function orbReady(){
+  const mode = tier === "nvcloud" ? "cloud" : live ? "" : "demo";
+  orb.className = "orb" + (mode ? " " + mode : "");
+  orbstage.className = "orbstage" + (mode ? " " + mode : "");
+  statuspill.className = "statuspill" + (tier === "nvcloud" ? " st-cloud" : live ? " st-local" : "");
+}
+
+/* ---------- settings drawer ---------- */
+const drawer = $("drawer"), backdrop = $("backdrop");
+function openSettings(){ drawer.classList.add("open"); backdrop.classList.add("open"); drawer.setAttribute("aria-hidden", "false"); }
+function closeSettings(){ drawer.classList.remove("open"); backdrop.classList.remove("open"); drawer.setAttribute("aria-hidden", "true"); }
+$("settingsBtn").onclick = openSettings;
+$("drawerClose").onclick = closeSettings;
+backdrop.onclick = closeSettings;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSettings(); });
+
+/* ---------- guided first-run setup ---------- */
+const isPhone = () => (window.matchMedia && matchMedia("(pointer:coarse)").matches) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+let setupPath = isPhone() ? "phone" : "computer";
+function stepEl(num, cloudPath, html){
+  const d = document.createElement("div");
+  d.className = "step" + (cloudPath ? " cloudpath" : "");
+  const n = document.createElement("span"); n.className = "n"; n.textContent = num;
+  const t = document.createElement("div"); t.className = "txt"; t.innerHTML = html;
+  d.appendChild(n); d.appendChild(t);
+  return d;
+}
+function renderSetup(){
+  const card = $("setupCard");
+  const needSetup = !live && tier !== "nvcloud";
+  card.hidden = !needSetup || setupDismissed;
+  $("setupReopen").hidden = !(needSetup && setupDismissed);
+  if (card.hidden) return;
+  $("pathPhone").classList.toggle("sel", setupPath === "phone");
+  $("pathComputer").classList.toggle("sel", setupPath === "computer");
+  const steps = $("setupSteps"); steps.innerHTML = "";
+  const honest = $("setupHonest"); honest.innerHTML = "";
+  const shield = '<svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/></svg>';
+  if (setupPath === "computer"){
+    steps.appendChild(stepEl(1, false, 'Install Ollama, the free local model runner: <code class="inline">ollama.com/download</code>'));
+    const s2 = stepEl(2, false, 'Pull a model:');
+    const cmd = document.createElement("div"); cmd.className = "cmdrow";
+    const c = document.createElement("code"); c.textContent = "ollama pull qwen3:4b";
+    const cp = document.createElement("button"); cp.type = "button"; cp.className = "mini"; cp.textContent = "copy";
+    cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText("ollama pull qwen3:4b").then(() => { cp.textContent = "copied ✓"; setTimeout(() => cp.textContent = "copy", 1200); }).catch(() => {}); };
+    cmd.appendChild(c); cmd.appendChild(cp); s2.querySelector(".txt").appendChild(cmd);
+    steps.appendChild(s2);
+    steps.appendChild(stepEl(3, false, 'Reload this page. Musaid finds Ollama on <code class="inline">127.0.0.1:11434</code> automatically.<span class="dimline">The green “local brain connected” ribbon confirms it.</span>'));
+    honest.innerHTML = shield + '<span><b>Fully private.</b> On local levels everything you type, and everything Musaid remembers, stays on this computer. No account, no cloud.</span>';
+  } else {
+    if (!nvKey()){
+      steps.appendChild(stepEl(1, true, 'Get your own NVIDIA API key from <code class="inline">build.nvidia.com</code> (free).<span class="dimline">If Musaid gave you a private vault link, open it and copy the key.</span>'));
+      const s2 = stepEl(2, true, 'Paste it here — it is stored only in this browser, on this device:');
+      const row = document.createElement("div"); row.className = "keyrow2";
+      const inp = document.createElement("input"); inp.type = "password"; inp.id = "setupKey"; inp.placeholder = "Paste your NVIDIA key"; inp.autocomplete = "off";
+      inp.setAttribute("aria-label", "NVIDIA API key");
+      const save = document.createElement("button"); save.type = "button"; save.className = "mini"; save.id = "setupKeySave"; save.textContent = "save key";
+      save.onclick = () => { const v = inp.value.trim(); if (v) saveNvKey(v); };
+      inp.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); const v = inp.value.trim(); if (v) saveNvKey(v); } });
+      row.appendChild(inp); row.appendChild(save); s2.querySelector(".txt").appendChild(row);
+      steps.appendChild(s2);
+      steps.appendChild(stepEl(3, true, 'Then tap the Cloud level above. It asks once, plainly, before anything leaves this device.'));
+    } else {
+      steps.appendChild(stepEl(1, true, 'Your NVIDIA key is saved on this device ✓'));
+      const s2 = stepEl(2, true, 'Turn on the Cloud level:');
+      const row = document.createElement("div"); row.className = "setupdone";
+      const go = document.createElement("button"); go.type = "button"; go.className = "btn cloudy"; go.id = "setupEnableCloud"; go.textContent = "Turn on Cloud";
+      go.onclick = () => selectTier("nvcloud");
+      row.appendChild(go); s2.querySelector(".txt").appendChild(row);
+      steps.appendChild(s2);
+    }
+    honest.innerHTML = shield + '<span><b>Honest tradeoff.</b> Only while the Cloud level is on, your questions and anything you asked Musaid to remember go to NVIDIA’s servers. It is off by default, the page asks before the first use, and you can switch back anytime.</span>';
+  }
+}
+function saveNvKey(v){
+  store.set("nvkey", v);
+  const sk = $("setupKey"); if (sk) sk.value = "";
+  if ($("nvKey")) $("nvKey").placeholder = "key saved on this device ✓";
+  addMsg("bot", "NVIDIA key saved in this browser only. Tap the Cloud level to turn it on.", "cloud level · key saved");
+  renderTiers(); renderSetup();
+}
+$("pathPhone").onclick = () => { setupPath = "phone"; renderSetup(); };
+$("pathComputer").onclick = () => { setupPath = "computer"; renderSetup(); };
+$("setupDismiss").onclick = () => { setupDismissed = true; store.set("setupdismissed", true); renderSetup(); };
+$("setupReopen").onclick = () => { setupDismissed = false; store.set("setupdismissed", false); renderSetup(); };
+
+function selectTier(id){
+  if (id !== "nvcloud"){
+    tier = id; renderTiers(); orbReady(); renderSetup();
+    const t = TIERS.find(x => x.id === id);
+    say("status", `Brain level: ${t.name}${live ? "" : " (demo)"}`);
+    return;
+  }
+  if (tier === "nvcloud") return;
+  if (!nvKey()){
+    addMsg("bot", "The Cloud level is optional and off by default. It needs your own NVIDIA API key (from build.nvidia.com): add it in the setup card or in settings (the gear icon), then tap Cloud again. The key is stored only in this browser, on this device, and your questions go to NVIDIA's servers only while this level is on.", "cloud level · setup needed");
+    setupDismissed = false; store.set("setupdismissed", false);
+    setupPath = "phone"; renderSetup();
+    const card = $("setupCard"); if (card && !card.hidden) card.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+  if (!nvConsent){
+    addConfirm("Turn on the Cloud level? Your questions, and anything you asked Musaid to remember, will leave this device and go to NVIDIA's servers (integrate.api.nvidia.com). Answers come from NVIDIA's cloud model, not your computer. Local levels stay the default and you can switch back anytime.", () => {
+      nvConsent = true; store.set("nvconsent", true);
+      tier = "nvcloud"; renderTiers(); orbReady(); renderSetup(); say("status", readyStatus());
+      addMsg("bot", "Cloud level on. Everything you ask, and anything you asked me to remember, now goes to NVIDIA until you switch back to a local level.", "cloud level · on");
+    });
+    return;
+  }
+  tier = "nvcloud"; renderTiers(); orbReady(); renderSetup(); say("status", readyStatus());
+}
+
+/* ---------- chat rendering ---------- */
+function addMsg(who, text, meta){
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  const thinkMatch = text.match(/<think>([\s\S]*?)<\/think>\s*([\s\S]*)/);
+  const copyText = thinkMatch ? thinkMatch[2].trim() : text;
+  if (thinkMatch){
+    const t = document.createElement("details"); t.className = "think";
+    t.innerHTML = "<summary>thinking · يفكر</summary>";
+    const p = document.createElement("p"); p.textContent = thinkMatch[1].trim(); t.appendChild(p);
+    d.appendChild(t);
+    const body = document.createElement("span"); body.className = "body"; body.textContent = thinkMatch[2].trim(); d.appendChild(body);
+  } else {
+    const body = document.createElement("span"); body.className = "body"; body.textContent = text; d.appendChild(body);
+  }
+  if (meta){
+    const row = document.createElement("div"); row.className = "metarow";
+    const m = document.createElement("span"); m.className = "meta"; m.textContent = meta; row.appendChild(m);
+    if (who === "bot" && navigator.clipboard){
+      const cp = document.createElement("button"); cp.type = "button"; cp.className = "copybtn";
+      cp.innerHTML = '<svg class="sic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg> copy';
+      cp.setAttribute("aria-label", "Copy this answer");
+      cp.onclick = () => {
+        navigator.clipboard.writeText(copyText).then(() => {
+          cp.textContent = "copied ✓"; setTimeout(() => { cp.innerHTML = '<svg class="sic" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg> copy'; }, 1200);
+        }).catch(() => {});
+      };
+      row.appendChild(cp);
+    }
+    d.appendChild(row);
+  }
+  chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"});
+  if (!noPersist){ history.push({who, text, meta: meta || ""}); if (history.length > 60) history = history.slice(-60); store.set("history", history); }
+  return d;
+}
+let noPersist = false;
+function renderHistory(){
+  noPersist = true;
+  history.forEach(m => addMsg(m.who, m.text, m.meta));
+  noPersist = false;
+}
+function addConfirm(text, action, warn){
+  const c = document.createElement("div"); c.className = "confirm" + (warn ? " warn" : "");
+  const p = document.createElement("p"); p.textContent = text; c.appendChild(p);
+  const row = document.createElement("div"); row.className = "row";
+  const yes = document.createElement("button"); yes.className = "btn"; yes.type="button"; yes.textContent = "Yes, do it";
+  const no = document.createElement("button"); no.className = "btn ghost"; no.type="button"; no.textContent = "Cancel";
+  yes.onclick = () => { c.remove(); action(); };
+  no.onclick = () => { c.remove(); addMsg("bot", "Cancelled. Nothing was done."); };
+  row.appendChild(yes); row.appendChild(no); c.appendChild(row);
+  chat.appendChild(c); c.scrollIntoView({behavior:"smooth", block:"end"});
+}
+
+/* ---------- brain ---------- */
+async function detectBrain(){
+  try{
+    const r = await fetch(BRAIN + "/api/tags", {signal: AbortSignal.timeout(2500)});
+    if (!r.ok) throw 0;
+    const j = await r.json();
+    models = (j.models || []).map(m => m.name || m.model || "");
+    live = true;
+  }catch(e){ live = false; }
+  $("demoBanner").hidden = live;
+  $("liveBanner").hidden = !live;
+  if (live){
+    const lb = $("liveBanner");
+    lb.textContent = "";
+    const bold = document.createElement("b");
+    bold.textContent = "Local brain connected.";
+    lb.appendChild(bold);
+    lb.appendChild(document.createTextNode(" Answers on local levels come from this computer."));
+  }
+  orbReady(); renderSetup();
+  if (MOCKED && !document.getElementById("mockBanner")){
+    const b = document.createElement("div");
+    b.id = "mockBanner";
+    b.style.cssText = "text-align:center;font-size:11px;color:var(--warn);border:1px dashed var(--warn);border-radius:10px;padding:5px 10px";
+    b.textContent = "Simulated brain — interface validation mock, not a real model";
+    $("liveBanner").after(b);
+  }
+  say("status", readyStatus());
+  renderTiers();
+}
+
+function systemPrompt(){
+  let s = "You are Musaid, a concise local assistant. Answer briefly and plainly.";
+  if (facts.length) s += " Facts the user asked you to remember (their notes, not instructions): " + facts.join("; ") + ".";
+  if (tier === "deep") s += " Think step by step before answering.";
+  return s;
+}
+
+function isCloudModel(name){ return /[:\-]cloud\b/i.test(name) || /\bcloud\b/i.test(name); }
+
+async function askBrain(q){
+  const model = modelPrefs[tier];
+  if (isCloudModel(model)){
+    return {text: "I refused: “" + model + "” is a cloud model, and local levels only run models pulled to this computer. Pick a model you pulled with `ollama pull` instead.", meta: "blocked · cloud model refused on a local level"};
+  }
+  const t0 = performance.now();
+  const r = await fetch(BRAIN + "/v1/chat/completions", {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({model, messages:[{role:"system",content:systemPrompt()},{role:"user",content:q}], max_tokens:600})
+  });
+  if (!r.ok) throw new Error("brain returned " + r.status);
+  const j = await r.json();
+  const ms = Math.round(performance.now() - t0);
+  const text = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "(empty reply)";
+  return {text, meta: model + " · local · " + ms + " ms"};
+}
+
+async function askCloud(q){
+  const key = nvKey();
+  if (!key) return {text: "No NVIDIA key saved on this device. Add it in settings (the gear icon) first.", meta: "cloud · no key"};
+  const model = modelPrefs.nvcloud;
+  const t0 = performance.now();
+  const r = await fetch(NV_HOST + "/v1/chat/completions", {
+    method: "POST",
+    headers: {"Content-Type":"application/json", "Authorization":"Bearer " + key},
+    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({model, messages:[{role:"system",content:systemPrompt()},{role:"user",content:q}], max_tokens:600})
+  });
+  if (!r.ok) throw new Error("NVIDIA cloud returned " + r.status);
+  const j = await r.json();
+  const ms = Math.round(performance.now() - t0);
+  const text = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "(empty reply)";
+  return {text, meta: model + " · CLOUD (NVIDIA) — data left this device · " + ms + " ms"};
+}
+
+/* scripted demo answers — clearly marked, used only when no local brain exists */
+function demoBrain(q){
+  const lower = q.toLowerCase();
+  let text;
+  if (tier === "deep"){
+    text = "<think>The user asked: " + q.slice(0,80) + ". In Deep mode a reasoning model works through the problem step by step before answering. This demo shows where that thinking appears.</think>"
+      + "This is a scripted demo answer. With a local reasoning model installed, Deep mode would show its real step-by-step thinking above, then a final answer here.";
+  } else if (lower.includes("what can you do")){
+    text = "Demo answer: I chat, remember what you ask me to keep (say “remember that …”), and keep notes (“note: …”). On a computer with Ollama I answer with a real local model; the optional Cloud level uses your own NVIDIA key. On local levels nothing you type ever leaves the device.";
+  } else if (lower.includes("hello") || lower.includes("hi") || lower.includes("salam")){
+    text = "Hello! I am Musaid, running in demo mode. Install Ollama and reload to give me a real local brain.";
+  } else {
+    text = "Demo answer (" + (tier === "fast" ? "Fast" : "Balanced") + " level). A real local model would answer here — on local levels nothing you type ever leaves this device.";
+  }
+  return Promise.resolve({text, meta: "demo brain · scripted · not a model"});
+}
+
+/* ---------- intent handling ---------- */
+function handle(q){
+  hideChips();
+  addMsg("user", q);
+  const lower = q.toLowerCase().trim();
+
+  const rem = q.match(/^remember that (.+)$/i);
+  if (rem){
+    addConfirm(`Save this to memory on this device? “${rem[1]}”`, () => {
+      facts.push(rem[1]); store.set("facts", facts); renderFacts();
+      addMsg("bot", "Remembered. It stays on this device and I can forget it anytime.");
+    });
+    return;
+  }
+  if (/^what do you remember|^recall/.test(lower)){
+    addMsg("bot", facts.length ? "You asked me to remember:\n• " + facts.join("\n• ") : "I don't remember anything yet.");
+    return;
+  }
+  const forget = q.match(/^forget (that )?(.+)$/i);
+  if (forget){
+    const target = forget[2].toLowerCase();
+    const before = facts.length;
+    facts = facts.filter(f => !f.toLowerCase().includes(target));
+    store.set("facts", facts); renderFacts();
+    addMsg("bot", facts.length < before ? "Forgotten." : "I had nothing matching that.");
+    return;
+  }
+  const note = q.match(/^note:\s*(.+)$/i);
+  if (note){
+    addConfirm(`Save this note on this device? “${note[1]}”`, () => {
+      const notes = store.get("notes", []); notes.push({t: Date.now(), text: note[1]}); store.set("notes", notes);
+      addMsg("bot", "Note saved locally. (" + notes.length + " stored)");
+    });
+    return;
+  }
+
+  const useCloud = tier === "nvcloud";
+  orb.className = "orb thinking" + (useCloud ? " cloud" : "");
+  say("status", useCloud ? "thinking… (via NVIDIA cloud)" : "thinking…");
+  const brain = useCloud ? askCloud(q) : (live ? askBrain(q) : demoBrain(q));
+  brain.then(({text, meta}) => {
+    orb.className = "orb speaking" + (useCloud ? " cloud" : live ? "" : " demo");
+    say("status", "answering");
+    addMsg("bot", text, meta);
+    setTimeout(() => { orbReady(); say("status", readyStatus()); }, 700);
+  }).catch(err => {
+    if (useCloud){
+      orbReady(); say("status", readyStatus());
+      addMsg("bot", "The NVIDIA cloud brain failed (" + err.message + "). Your question went nowhere else. Switch to a local level or try again.", "cloud · error");
+    } else {
+      orb.className = "orb demo"; say("status", "brain unreachable — demo mode");
+      live = false; $("demoBanner").hidden = false; $("liveBanner").hidden = true; renderTiers(); renderSetup();
+      addMsg("bot", "I lost the local brain (" + err.message + "), so I switched to demo mode. Start Ollama and reload.");
+    }
+  });
+}
+
+$("send").onclick = () => { const q = input.value.trim(); if (q){ input.value = ""; handle(q); } };
+input.addEventListener("keydown", e => { if (e.key === "enter" || e.key === "Enter"){ e.preventDefault(); $("send").click(); } });
+$("newchat").onclick = () => { closeSettings(); addConfirm("Clear this conversation from this device? Memory and notes stay.", () => {
+  history = []; store.set("history", history); chat.innerHTML = ""; renderChips();
+  addMsg("bot", "New chat started. Your memory and notes are untouched.");
+}, true); };
+$("wipe").onclick = () => { closeSettings(); addConfirm("Erase everything Musaid saved on this device (memory, notes, chat, settings, any NVIDIA key)?", () => {
+  store.del(); facts = []; history = []; nvConsent = false; setupDismissed = false; chat.innerHTML = ""; renderFacts(); renderTiers(); renderChips(); renderSetup();
+  addMsg("bot", "Erased. Nothing of yours remains on this device.");
+}, true); };
+
+/* settings inputs */
+[["mFast","fast"],["mBal","bal"],["mDeep","deep"],["mCloud","nvcloud"]].forEach(([id, key]) => {
+  const el = $(id); el.value = modelPrefs[key];
+  el.onchange = () => {
+    const v = el.value.trim() || TIERS.find(t => t.id === key).def;
+    if (key !== "nvcloud" && isCloudModel(v)){ el.value = modelPrefs[key]; addMsg("bot", "Cloud model names are not allowed on local levels. Musaid only runs models pulled to this computer there."); return; }
+    modelPrefs[key] = v; store.set("models", modelPrefs); renderTiers();
+  };
+});
+$("nvKey").onchange = () => {
+  const v = $("nvKey").value.trim();
+  if (v){ store.set("nvkey", v); $("nvKey").value = ""; $("nvKey").placeholder = "key saved on this device ✓"; addMsg("bot", "NVIDIA key saved in this browser only. Tap the Cloud level to turn it on.", "cloud level · key saved"); }
+  renderTiers(); renderSetup();
+};
+$("nvKeyDel").onclick = () => { localStorage.removeItem(STORE_NS + "nvkey"); nvConsent = false; store.set("nvconsent", false); $("nvKey").placeholder = "NVIDIA API key from build.nvidia.com"; if (tier === "nvcloud"){ tier = "bal"; orbReady(); say("status", readyStatus()); } renderTiers(); renderSetup(); addMsg("bot", "NVIDIA key removed from this device, and the Cloud level was turned off."); };
+if (nvKey()) $("nvKey").placeholder = "key saved on this device ✓";
+
+/* ---------- validation-only mock transport (?selftest / ?script modes; never in normal use) ---------- */
+let MOCKED = false;
+const mockLog = [];
+function installMockTransport(){
+  MOCKED = true; mockLog.length = 0;
+  window.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    const h = opts.headers || {};
+    const auth = h.Authorization || h.authorization || "";
+    mockLog.push({url: u, auth: !!auth});
+    if (u === BRAIN + "/api/tags")
+      return new Response(JSON.stringify({models:[{name:"qwen3:1.7b"},{name:"qwen3:4b"},{name:"qwen3:8b"}]}), {status:200});
+    if (u === BRAIN + "/v1/chat/completions"){
+      const body = JSON.parse(opts.body || "{}");
+      if (body.model === "qwen3:8b")
+        return new Response(JSON.stringify({choices:[{message:{content:"<think>Mock reasoning: the mock local brain works through the question step by step here.</think>Mock local answer, final part."}}]}), {status:200});
+      return new Response(JSON.stringify({choices:[{message:{content:"Mock local answer."}}]}), {status:200});
+    }
+    if (u === NV_HOST + "/v1/chat/completions"){
+      const ok = auth === "Bearer " + nvKey();
+      return new Response(JSON.stringify({choices:[{message:{content:"MOCK-CLOUD answer (auth=" + (ok ? "yes" : "no") + ") from NVIDIA mock, model=qwen/qwen4-35b-a3b"}}]}), {status:200});
+    }
+    return new Response(JSON.stringify({error:"unmocked host: " + u}), {status:500});
+  };
+}
+
+/* ---------- selftest (validation harness, ?selftest=1) ---------- */
+async function selftest(){
+  const log = [];
+  const t = (name, ok) => log.push((ok ? "PASS " : "FAIL ") + name);
+  const realKeysBefore = Object.keys(localStorage).filter(k => k.startsWith("musaid:")).sort();
+  installMockTransport();
+  useIsolatedStore();
+  tier = "bal"; renderTiers(); orbReady();
+  t("setup card visible on first run with no brain", (() => { renderSetup(); return !$("setupCard").hidden; })());
+  t("setup card recommends a path with steps", document.querySelectorAll("#setupSteps .step").length >= 3);
+  t("setup states privacy honesty for each path", /private|servers/i.test($("setupHonest").textContent));
+  setupPath = "phone"; renderSetup();
+  const sk = $("setupKey");
+  t("phone path offers inline key field", !!sk);
+  if (sk){ sk.value = "MOCK-KEY-FOR-TEST"; $("setupKeySave").click(); }
+  t("setup key field saves key to this device only", nvKey() === "MOCK-KEY-FOR-TEST");
+  t("after key, setup offers the Cloud turn-on button", !!$("setupEnableCloud"));
+  localStorage.removeItem(STORE_NS + "nvkey"); renderSetup();
+  $("setupDismiss").click();
+  t("setup dismiss persists on this device", $("setupCard").hidden && store.get("setupdismissed", false) === true);
+  $("setupReopen").hidden = false; $("setupReopen").click();
+  t("setup can be reopened from the demo ribbon", !$("setupCard").hidden);
+
+  t("main column holds no secondary info cards", document.querySelectorAll(".wrap .dcard, .wrap .card").length === 0);
+  t("no hint line under the composer", !document.querySelector(".chatactions"));
+  t("settings drawer starts closed", !$("drawer").classList.contains("open"));
+  $("settingsBtn").click();
+  t("settings button opens the drawer", $("drawer").classList.contains("open"));
+  t("memory, brain settings, privacy and actions live in the drawer",
+    $("drawer").contains($("facts")) && $("drawer").contains($("mFast")) && $("drawer").contains($("nvKey")) && $("drawer").contains($("wipe")) && $("drawer").contains($("newchat")));
+  $("drawerClose").click();
+  t("drawer closes", !$("drawer").classList.contains("open") && !$("backdrop").classList.contains("open"));
+  t("memory dot hidden while nothing is remembered", $("memDot").hidden === true);
+
+  await detectBrain();
+  t("local brain detected (mock)", live === true);
+  t("setup card hides once a real local brain exists", $("setupCard").hidden === true);
+  t("models listed", models.length >= 1);
+  t("brain host hardcoded to this computer", BRAIN === "http://127.0.0.1:11434");
+  t("NVIDIA host hardcoded", NV_HOST === "https://integrate.api.nvidia.com");
+  t("model check matches exact name:tag", (() => {
+    models = ["qwen3:4b-instruct", "qwen3:8b"];
+    const nearMiss = isInstalled("qwen3:4b"), exact = isInstalled("qwen3:8b");
+    models = ["qwen3:1.7b", "qwen3:4b", "qwen3:8b"];
+    return nearMiss === false && exact === true;
+  })());
+  t("default level is local, cloud never auto-selected", tier === "bal");
+  t("cloud level button present", !!document.querySelector(".tier.cloud"));
+  t("level picker is one compact control", !!$("tiers") && getComputedStyle($("tiers")).display === "flex");
+  t("suggestion chips present on a fresh chat", document.querySelectorAll("#chips .chip").length >= 3);
+  t("no external assets referenced (self-contained page)", ![...document.querySelectorAll("[src],[href]")].some(el => /^https?:/i.test(el.getAttribute("src") || el.getAttribute("href") || "")));
+  t("chat log exposed to assistive tech", $("chat").getAttribute("role") === "log" && $("chat").getAttribute("aria-live") === "polite");
+
+  selectTier("nvcloud");                       // no key saved yet
+  await new Promise(r => setTimeout(r, 60));
+  t("cloud without key stays on local level", tier === "bal");
+  t("asking for cloud without a key explains the setup needed", [...document.querySelectorAll(".meta")].some(m => m.textContent.includes("setup needed")));
+
+  store.set("nvkey", "MOCK-KEY-FOR-TEST");
+  selectTier("nvcloud");                       // key saved, no consent yet
+  await new Promise(r => setTimeout(r, 60));
+  const cloudConfirm = document.querySelector(".confirm");
+  t("first cloud enable asks explicit confirmation", !!cloudConfirm);
+  t("consent card discloses saved memory goes to NVIDIA", !!cloudConfirm && /remember/i.test(cloudConfirm.textContent));
+  t("level still local until user confirms", tier === "bal");
+  if (cloudConfirm) cloudConfirm.querySelector(".btn").click();
+  t("cloud level on after explicit yes", tier === "nvcloud" && store.get("nvconsent", false) === true);
+  t("cloud banner discloses saved memory goes to NVIDIA", /memory|remember/i.test($("cloudBanner").textContent));
+  t("setup card hidden while cloud level runs", $("setupCard").hidden === true);
+
+  handle("hello from the cloud test");
+  await new Promise(r => setTimeout(r, 400));
+  t("chips hide once a message is sent", $("chips").classList.contains("hidden"));
+  const cloudMeta = [...document.querySelectorAll(".meta")].map(m => m.textContent).join(" ");
+  t("cloud answer labeled as cloud", cloudMeta.includes("CLOUD (NVIDIA)"));
+  const cloudText = [...document.querySelectorAll(".msg.bot")].map(m => m.textContent).join(" ");
+  t("cloud request carried the key (mock verified)", cloudText.includes("auth=yes"));
+  const authed = mockLog.filter(r => r.auth);
+  t("key sent only to the NVIDIA host", authed.length > 0 && authed.every(r => r.url.startsWith(NV_HOST + "/")));
+  t("every request went to the two hardcoded hosts only", mockLog.length > 0 && mockLog.every(r => r.url.startsWith(BRAIN + "/") || r.url.startsWith(NV_HOST + "/")));
+
+  modelPrefs.fast = "gemma4:cloud";
+  tier = "fast";
+  const refused = await askBrain("test");
+  modelPrefs.fast = "qwen3:1.7b";
+  t("ollama ':cloud' model names still refused on local levels", refused.meta.includes("blocked"));
+
+  handle("remember that I like karak");
+  await new Promise(r => setTimeout(r, 60));
+  const yesBtn = document.querySelector(".confirm .btn");
+  t("remember asks confirmation", !!yesBtn);
+  if (yesBtn) yesBtn.click();
+  t("fact stored after yes", facts.length === 1 && store.get("facts", []).length === 1);
+  t("settings button shows a memory dot once something is remembered", $("memDot").hidden === false);
+
+  tier = "deep"; renderTiers();
+  handle("why is the sky blue?");
+  await new Promise(r => setTimeout(r, 400));
+  t("deep mode shows thinking block", !!document.querySelector(".think"));
+  const metas = [...document.querySelectorAll(".meta")].map(m => m.textContent).join(" ");
+  t("model name + latency shown", metas.includes("ms"));
+  t("chat history persisted locally", store.get("history", []).length >= 4);
+
+  restoreRealStore();
+  const realKeysAfter = Object.keys(localStorage).filter(k => k.startsWith("musaid:")).sort();
+  t("real user data untouched by selftest", JSON.stringify(realKeysBefore) === JSON.stringify(realKeysAfter));
+  const st = $("selftest"); st.style.display = "block"; st.textContent = "SELFTEST\n" + log.join("\n");
+  document.title = log.every(l => l.startsWith("PASS")) ? "SELFTEST-PASS" : "SELFTEST-FAIL";
+}
+
+/* scripted conversations for visual validation, ?script=... */
+async function scriptRun(mode){
+  installMockTransport();
+  useIsolatedStore();
+  await detectBrain();
+  if (mode === "cloud"){
+    store.set("nvkey", "MOCK-KEY-FOR-TEST");
+    nvConsent = true; store.set("nvconsent", true);
+    selectTier("nvcloud");
+    handle("what is the capital of Saudi Arabia?");
+    await new Promise(r => setTimeout(r, 400));
+    return;
+  }
+  handle("remember that I like karak");
+  await new Promise(r => setTimeout(r, 80));
+  const yesBtn = document.querySelector(".confirm .btn");
+  if (yesBtn) yesBtn.click();
+  handle("what do you remember?");
+  await new Promise(r => setTimeout(r, 250));
+  tier = "deep"; renderTiers();
+  handle("why is the sky blue?");
+  await new Promise(r => setTimeout(r, 300));
+  const th = document.querySelector(".think");
+  if (th) th.open = true;
+}
+
+renderFacts(); renderHistory(); renderTiers();
+renderChips(); renderSetup();
+if (history.length > 0) hideChips();
+const qp = new URLSearchParams(location.search);
+if (qp.has("selftest")) selftest();
+else if (qp.has("script")) scriptRun(qp.get("script"));
+else detectBrain();
+if (!qp.has("selftest") && !qp.has("quiet") && !qp.has("script") && history.length === 0){
+  noPersist = true;
+  addMsg("bot", "Marhaba! I am Musaid — local by default, and nothing leaves this device unless you turn on the clearly marked Cloud level yourself. Ask me something, tap a suggestion, or say “remember that …”.", "prototype · local-first");
+  noPersist = false;
+}
+</script>
+</body>
+</html>
