@@ -23,7 +23,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   [hidden]{display:none !important}
-  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-block:60px calc(86px + env(safe-area-inset-bottom))}
   body{
     background:var(--bg);color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -367,7 +367,7 @@
         <input id="relayPw" type="password" placeholder="Cloud access password" autocomplete="off">
         <button id="relayPwDel" type="button">remove password</button>
       </div>
-      <p class="note">The AI key lives only on our private relay server, never in this page. This password unlocks the Cloud level and is stored only in this browser, on this device.</p>
+      <p class="note">The AI key lives only on our private relay server, never in this page. This browser remembers the access password and sends it to the relay only in Cloud mode.</p>
     </section>
 
     <section class="dcard" aria-label="Privacy">
@@ -376,7 +376,7 @@
       <div class="kv"><span>Local answers</span><span>computed on this computer; “:cloud” model names are blocked on local levels</span></div>
       <div class="kv"><span>Cloud level (NVIDIA)</span><span>optional, off by default; questions and saved memory go to NVIDIA through our private relay only while it is on</span></div>
       <div class="kv"><span>AI key</span><span>lives only on the private relay server; it is never in this page or this browser</span></div>
-      <div class="kv"><span>Your data</span><span>lives in this browser, on this device; each browser keeps its own memory, chats and key</span></div>
+      <div class="kv"><span>Your data</span><span>lives in this browser, on this device; each browser keeps its own memory, chats and Cloud access password</span></div>
       <div class="kv"><span>Opened as a file:// page</span><span>keep this file in its own folder — Chrome shares one localStorage across local files</span></div>
     </section>
 
@@ -430,7 +430,7 @@ const store = { get: storeGet, set: storeSet, del: storeDelAll };
 let tier = "bal";           // local default; cloud is never auto-selected
 let live = false;           // is a real local brain reachable
 let models = [];            // models installed in Ollama
-let nvConsent = store.get("nvconsent", false); // user explicitly allowed the cloud level on this device
+let nvConsent = store.get("relayConsent", false); // user explicitly allowed the cloud level on this device
 
 const MODEL_DEFAULTS = {fast:"qwen3:1.7b", bal:"qwen3:4b", deep:"qwen3:8b", nvcloud:"qwen/qwen4-35b-a3b"};
 let facts = store.get("facts", []);
@@ -446,7 +446,7 @@ function useIsolatedStore(){           // validation modes: never touch real use
 function restoreRealStore(){
   storeDelAll();                        // still the test namespace: removes only test keys
   STORE_NS = "musaid:";
-  facts = store.get("facts", []); history = store.get("history", []); nvConsent = store.get("nvconsent", false);
+  facts = store.get("facts", []); history = store.get("history", []); nvConsent = store.get("relayConsent", false);
   setupDismissed = store.get("setupdismissed", false);
   modelPrefs = Object.assign({}, MODEL_DEFAULTS, store.get("models", {}));
 }
@@ -494,7 +494,10 @@ function renderTiers(){
     b.onclick = () => selectTier(t.id);
     box.appendChild(b);
   });
-  $("cloudBanner").hidden = tier !== "nvcloud";
+  const cloud = tier === "nvcloud";
+  $("cloudBanner").hidden = !cloud;
+  $("demoBanner").hidden = cloud || live;
+  $("liveBanner").hidden = cloud || !live;
 }
 function isInstalled(pref){ return models.some(m => m === pref); }   // exact name:tag, not family prefix
 function say(kind, text){ statusEl.textContent = text; }
@@ -605,7 +608,7 @@ function selectTier(id){
   }
   if (!nvConsent){
     addConfirm("Turn on the Cloud level? Your questions, and anything you asked Musaid to remember, will leave this device and go to NVIDIA's servers through Musaid's private relay. The AI key lives only on that server, never in this page. Answers come from NVIDIA's cloud model, not your computer. Local levels stay the default and you can switch back anytime.", () => {
-      nvConsent = true; store.set("nvconsent", true);
+      nvConsent = true; store.set("relayConsent", true);
       tier = "nvcloud"; renderTiers(); orbReady(); renderSetup(); say("status", readyStatus());
       addMsg("bot", "Cloud level on. Everything you ask, and anything you asked me to remember, now goes to NVIDIA until you switch back to a local level.", "cloud level · on");
     });
@@ -676,8 +679,6 @@ async function detectBrain(){
     models = (j.models || []).map(m => m.name || m.model || "");
     live = true;
   }catch(e){ live = false; }
-  $("demoBanner").hidden = live;
-  $("liveBanner").hidden = !live;
   if (live){
     const lb = $("liveBanner");
     lb.textContent = "";
@@ -755,7 +756,7 @@ function demoBrain(q){
     text = "<think>The user asked: " + q.slice(0,80) + ". In Deep mode a reasoning model works through the problem step by step before answering. This demo shows where that thinking appears.</think>"
       + "This is a scripted demo answer. With a local reasoning model installed, Deep mode would show its real step-by-step thinking above, then a final answer here.";
   } else if (lower.includes("what can you do")){
-    text = "Demo answer: I chat, remember what you ask me to keep (say “remember that …”), and keep notes (“note: …”). On a computer with Ollama I answer with a real local model; the optional Cloud level uses your own NVIDIA key. On local levels nothing you type ever leaves the device.";
+    text = "Demo answer: I chat, remember what you ask me to keep (say “remember that …”), and keep notes (“note: …”). On a computer with Ollama I answer with a real local model; the optional Cloud level uses NVIDIA through the Musaid relay. On local levels nothing you type ever leaves the device.";
   } else if (lower.includes("hello") || lower.includes("hi") || lower.includes("salam")){
     text = "Hello! I am Musaid, running in demo mode. Install Ollama and reload to give me a real local brain.";
   } else {
@@ -828,7 +829,7 @@ $("newchat").onclick = () => { closeSettings(); addConfirm("Clear this conversat
   addMsg("bot", "New chat started. Your memory and notes are untouched.");
 }, true); };
 $("wipe").onclick = () => { closeSettings(); addConfirm("Erase everything Musaid saved on this device (memory, notes, chat, settings, any saved password)?", () => {
-  store.del(); facts = []; history = []; nvConsent = false; setupDismissed = false; chat.innerHTML = ""; renderFacts(); renderTiers(); renderChips(); renderSetup();
+  store.del(); facts = []; history = []; nvConsent = false; tier = "bal"; setupDismissed = false; chat.innerHTML = ""; renderFacts(); renderTiers(); renderChips(); renderSetup();
   addMsg("bot", "Erased. Nothing of yours remains on this device.");
 }, true); };
 
@@ -846,7 +847,7 @@ $("relayPw").onchange = () => {
   if (v){ store.set("relaypw", v); $("relayPw").value = ""; $("relayPw").placeholder = "password saved on this device ✓"; addMsg("bot", "Cloud access password saved in this browser only. Tap the Cloud level to turn it on.", "cloud level · password saved"); }
   renderTiers(); renderSetup();
 };
-$("relayPwDel").onclick = () => { localStorage.removeItem(STORE_NS + "relaypw"); nvConsent = false; store.set("nvconsent", false); $("relayPw").placeholder = "Cloud access password"; if (tier === "nvcloud"){ tier = "bal"; orbReady(); say("status", readyStatus()); } renderTiers(); renderSetup(); addMsg("bot", "Cloud access password removed from this device, and the Cloud level was turned off."); };
+$("relayPwDel").onclick = () => { localStorage.removeItem(STORE_NS + "relaypw"); nvConsent = false; store.set("relayConsent", false); $("relayPw").placeholder = "Cloud access password"; if (tier === "nvcloud"){ tier = "bal"; orbReady(); say("status", readyStatus()); } renderTiers(); renderSetup(); addMsg("bot", "Cloud access password removed from this device, and the Cloud level was turned off."); };
 if (relayPw()) $("relayPw").placeholder = "password saved on this device ✓";
 
 /* ---------- validation-only mock transport (?selftest / ?script modes; never in normal use) ---------- */
@@ -942,8 +943,9 @@ async function selftest(){
   t("consent card discloses saved memory goes to NVIDIA", !!cloudConfirm && /remember/i.test(cloudConfirm.textContent));
   t("level still local until user confirms", tier === "bal");
   if (cloudConfirm) cloudConfirm.querySelector(".btn").click();
-  t("cloud level on after explicit yes", tier === "nvcloud" && store.get("nvconsent", false) === true);
+  t("cloud level on after explicit yes", tier === "nvcloud" && store.get("relayConsent", false) === true);
   t("cloud banner discloses saved memory goes to NVIDIA", /memory|remember/i.test($("cloudBanner").textContent));
+  t("Cloud mode hides local and demo banners", $("demoBanner").hidden && $("liveBanner").hidden);
   t("setup card hidden while cloud level runs", $("setupCard").hidden === true);
 
   handle("hello from the cloud test");
@@ -993,7 +995,7 @@ async function scriptRun(mode){
   await detectBrain();
   if (mode === "cloud"){
     store.set("relaypw", "MOCK-PW-FOR-TEST");
-    nvConsent = true; store.set("nvconsent", true);
+    nvConsent = true; store.set("relayConsent", true);
     selectTier("nvcloud");
     handle("what is the capital of Saudi Arabia?");
     await new Promise(r => setTimeout(r, 400));
@@ -1012,10 +1014,14 @@ async function scriptRun(mode){
   if (th) th.open = true;
 }
 
+const qp = new URLSearchParams(location.search);
+// Remove the obsolete browser-stored NVIDIA credential without reading it.
+if (!qp.has("selftest") && !qp.has("script")) {
+  try { localStorage.removeItem("musaid:nvkey"); } catch {}
+}
 renderFacts(); renderHistory(); renderTiers();
 renderChips(); renderSetup();
 if (history.length > 0) hideChips();
-const qp = new URLSearchParams(location.search);
 if (qp.has("selftest")) selftest();
 else if (qp.has("script")) scriptRun(qp.get("script"));
 else detectBrain();
