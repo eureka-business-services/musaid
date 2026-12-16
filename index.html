@@ -362,20 +362,20 @@
       <input id="mDeep" placeholder="Deep model">
       <label class="lbl" for="mCloud">Cloud level — NVIDIA model name</label>
       <input id="mCloud" placeholder="Cloud model (NVIDIA)">
-      <label class="lbl" for="nvKey">NVIDIA API key (from build.nvidia.com)</label>
+      <label class="lbl" for="relayPw">Cloud access password</label>
       <div class="keyrow">
-        <input id="nvKey" type="password" placeholder="NVIDIA API key from build.nvidia.com" autocomplete="off">
-        <button id="nvKeyDel" type="button">remove key</button>
+        <input id="relayPw" type="password" placeholder="Cloud access password" autocomplete="off">
+        <button id="relayPwDel" type="button">remove password</button>
       </div>
-      <p class="note">The key is stored only in this browser, on this device, and is used solely when the Cloud level is on. Nothing here is sent anywhere else.</p>
+      <p class="note">The AI key lives only on our private relay server, never in this page. This password unlocks the Cloud level and is stored only in this browser, on this device.</p>
     </section>
 
     <section class="dcard" aria-label="Privacy">
       <h3><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg>Privacy · <span lang="ar">الخصوصية</span></h3>
       <div class="kv"><span>Local levels contact</span><span>only 127.0.0.1:11434 (tested)</span></div>
       <div class="kv"><span>Local answers</span><span>computed on this computer; “:cloud” model names are blocked on local levels</span></div>
-      <div class="kv"><span>Cloud level (NVIDIA)</span><span>optional, off by default; questions and saved memory go to integrate.api.nvidia.com only while it is on</span></div>
-      <div class="kv"><span>NVIDIA key</span><span>stored in this browser only; sent only to NVIDIA, only while Cloud is on</span></div>
+      <div class="kv"><span>Cloud level (NVIDIA)</span><span>optional, off by default; questions and saved memory go to NVIDIA through our private relay only while it is on</span></div>
+      <div class="kv"><span>AI key</span><span>lives only on the private relay server; it is never in this page or this browser</span></div>
       <div class="kv"><span>Your data</span><span>lives in this browser, on this device; each browser keeps its own memory, chats and key</span></div>
       <div class="kv"><span>Opened as a file:// page</span><span>keep this file in its own folder — Chrome shares one localStorage across local files</span></div>
     </section>
@@ -395,9 +395,10 @@
    Reference only: the public OpenUltron README (Apache-2.0 project). No code copied. */
 
 /* Hardcoded on purpose: no URL-parameter overrides. A link must never be able
-   to redirect the brain, the chats, the memory or the NVIDIA key to another host. */
+   to redirect the brain, the chats, the memory or the cloud access to another host.
+   The AI key lives only on the relay server; this page never holds it. */
 const BRAIN = "http://127.0.0.1:11434";
-const NV_HOST = "https://integrate.api.nvidia.com";
+const RELAY = "https://musaid-relay.eureka-b-services.workers.dev";
 const $ = id => document.getElementById(id);
 const orb = $("orb"), orbstage = $("orbstage"), statusEl = $("status"), statuspill = $("statuspill"), chat = $("chat"), input = $("in");
 
@@ -436,7 +437,7 @@ let facts = store.get("facts", []);
 let modelPrefs = Object.assign({}, MODEL_DEFAULTS, store.get("models", {}));
 let history = store.get("history", []);
 let setupDismissed = store.get("setupdismissed", false);
-const nvKey = () => store.get("nvkey", "");
+const relayPw = () => store.get("relaypw", "");
 function useIsolatedStore(){           // validation modes: never touch real user data
   STORE_NS = "musaid-selftest:";
   facts = []; history = []; nvConsent = false; setupDismissed = false;
@@ -484,7 +485,7 @@ function renderTiers(){
     b.setAttribute("aria-label", t.name + " brain level" + (t.id === "nvcloud" ? " (cloud, data leaves this device)" : " (local)"));
     let sub;
     if (t.id === "nvcloud"){
-      sub = nvKey() ? (tier === "nvcloud" ? "active · leaves device" : "key saved ✓") : "needs key";
+      sub = relayPw() ? (tier === "nvcloud" ? "active · leaves device" : "password saved ✓") : "needs password";
     } else {
       const installed = isInstalled(modelPrefs[t.id]);
       sub = live ? (installed ? "ready ✓" : "not pulled") : modelPrefs[t.id];
@@ -551,20 +552,20 @@ function renderSetup(){
     steps.appendChild(stepEl(3, false, 'Reload this page. Musaid finds Ollama on <code class="inline">127.0.0.1:11434</code> automatically.<span class="dimline">The green “local brain connected” ribbon confirms it.</span>'));
     honest.innerHTML = shield + '<span><b>Fully private.</b> On local levels everything you type, and everything Musaid remembers, stays on this computer. No account, no cloud.</span>';
   } else {
-    if (!nvKey()){
-      steps.appendChild(stepEl(1, true, 'Get your own NVIDIA API key from <code class="inline">build.nvidia.com</code> (free).<span class="dimline">If Musaid gave you a private vault link, open it and copy the key.</span>'));
+    if (!relayPw()){
+      steps.appendChild(stepEl(1, true, 'Get the cloud access password.<span class="dimline">It unlocks the Cloud level on this device. The AI key itself lives only on our private server, never in this page.</span>'));
       const s2 = stepEl(2, true, 'Paste it here — it is stored only in this browser, on this device:');
       const row = document.createElement("div"); row.className = "keyrow2";
-      const inp = document.createElement("input"); inp.type = "password"; inp.id = "setupKey"; inp.placeholder = "Paste your NVIDIA key"; inp.autocomplete = "off";
-      inp.setAttribute("aria-label", "NVIDIA API key");
-      const save = document.createElement("button"); save.type = "button"; save.className = "mini"; save.id = "setupKeySave"; save.textContent = "save key";
-      save.onclick = () => { const v = inp.value.trim(); if (v) saveNvKey(v); };
-      inp.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); const v = inp.value.trim(); if (v) saveNvKey(v); } });
+      const inp = document.createElement("input"); inp.type = "password"; inp.id = "setupKey"; inp.placeholder = "Cloud access password"; inp.autocomplete = "off";
+      inp.setAttribute("aria-label", "Cloud access password");
+      const save = document.createElement("button"); save.type = "button"; save.className = "mini"; save.id = "setupKeySave"; save.textContent = "save password";
+      save.onclick = () => { const v = inp.value.trim(); if (v) saveRelayPw(v); };
+      inp.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); const v = inp.value.trim(); if (v) saveRelayPw(v); } });
       row.appendChild(inp); row.appendChild(save); s2.querySelector(".txt").appendChild(row);
       steps.appendChild(s2);
       steps.appendChild(stepEl(3, true, 'Then tap the Cloud level above. It asks once, plainly, before anything leaves this device.'));
     } else {
-      steps.appendChild(stepEl(1, true, 'Your NVIDIA key is saved on this device ✓'));
+      steps.appendChild(stepEl(1, true, 'Your cloud access password is saved on this device ✓'));
       const s2 = stepEl(2, true, 'Turn on the Cloud level:');
       const row = document.createElement("div"); row.className = "setupdone";
       const go = document.createElement("button"); go.type = "button"; go.className = "btn cloudy"; go.id = "setupEnableCloud"; go.textContent = "Turn on Cloud";
@@ -572,14 +573,14 @@ function renderSetup(){
       row.appendChild(go); s2.querySelector(".txt").appendChild(row);
       steps.appendChild(s2);
     }
-    honest.innerHTML = shield + '<span><b>Honest tradeoff.</b> Only while the Cloud level is on, your questions and anything you asked Musaid to remember go to NVIDIA’s servers. It is off by default, the page asks before the first use, and you can switch back anytime.</span>';
+    honest.innerHTML = shield + '<span><b>Honest tradeoff.</b> Only while the Cloud level is on, your questions and anything you asked Musaid to remember go to NVIDIA’s servers through our private relay. The AI key never touches this page. It is off by default, the page asks before the first use, and you can switch back anytime.</span>';
   }
 }
-function saveNvKey(v){
-  store.set("nvkey", v);
+function saveRelayPw(v){
+  store.set("relaypw", v);
   const sk = $("setupKey"); if (sk) sk.value = "";
-  if ($("nvKey")) $("nvKey").placeholder = "key saved on this device ✓";
-  addMsg("bot", "NVIDIA key saved in this browser only. Tap the Cloud level to turn it on.", "cloud level · key saved");
+  if ($("relayPw")) $("relayPw").placeholder = "password saved on this device ✓";
+  addMsg("bot", "Cloud access password saved in this browser only. Tap the Cloud level to turn it on.", "cloud level · password saved");
   renderTiers(); renderSetup();
 }
 $("pathPhone").onclick = () => { setupPath = "phone"; renderSetup(); };
@@ -595,15 +596,15 @@ function selectTier(id){
     return;
   }
   if (tier === "nvcloud") return;
-  if (!nvKey()){
-    addMsg("bot", "The Cloud level is optional and off by default. It needs your own NVIDIA API key (from build.nvidia.com): add it in the setup card or in settings (the gear icon), then tap Cloud again. The key is stored only in this browser, on this device, and your questions go to NVIDIA's servers only while this level is on.", "cloud level · setup needed");
+  if (!relayPw()){
+    addMsg("bot", "The Cloud level is optional and off by default. It needs the cloud access password: add it in the setup card or in settings (the gear icon), then tap Cloud again. The password is stored only in this browser, on this device, and your questions go to NVIDIA's servers through our private relay only while this level is on.", "cloud level · setup needed");
     setupDismissed = false; store.set("setupdismissed", false);
     setupPath = "phone"; renderSetup();
     const card = $("setupCard"); if (card && !card.hidden) card.scrollIntoView({behavior:"smooth", block:"center"});
     return;
   }
   if (!nvConsent){
-    addConfirm("Turn on the Cloud level? Your questions, and anything you asked Musaid to remember, will leave this device and go to NVIDIA's servers (integrate.api.nvidia.com). Answers come from NVIDIA's cloud model, not your computer. Local levels stay the default and you can switch back anytime.", () => {
+    addConfirm("Turn on the Cloud level? Your questions, and anything you asked Musaid to remember, will leave this device and go to NVIDIA's servers through Musaid's private relay. The AI key lives only on that server, never in this page. Answers come from NVIDIA's cloud model, not your computer. Local levels stay the default and you can switch back anytime.", () => {
       nvConsent = true; store.set("nvconsent", true);
       tier = "nvcloud"; renderTiers(); orbReady(); renderSetup(); say("status", readyStatus());
       addMsg("bot", "Cloud level on. Everything you ask, and anything you asked me to remember, now goes to NVIDIA until you switch back to a local level.", "cloud level · on");
@@ -725,17 +726,18 @@ async function askBrain(q){
 }
 
 async function askCloud(q){
-  const key = nvKey();
-  if (!key) return {text: "No NVIDIA key saved on this device. Add it in settings (the gear icon) first.", meta: "cloud · no key"};
+  const pw = relayPw();
+  if (!pw) return {text: "No cloud access password saved on this device. Add it in settings (the gear icon) first.", meta: "cloud · no password"};
   const model = modelPrefs.nvcloud;
   const t0 = performance.now();
-  const r = await fetch(NV_HOST + "/v1/chat/completions", {
+  const r = await fetch(RELAY + "/v1/chat/completions", {
     method: "POST",
-    headers: {"Content-Type":"application/json", "Authorization":"Bearer " + key},
+    headers: {"Content-Type":"application/json", "Authorization":"Bearer " + pw},
     signal: AbortSignal.timeout(30000),
     body: JSON.stringify({model, messages:[{role:"system",content:systemPrompt()},{role:"user",content:q}], max_tokens:600})
   });
-  if (!r.ok) throw new Error("NVIDIA cloud returned " + r.status);
+  if (r.status === 401) throw new Error("the access password was rejected — check it in settings");
+  if (!r.ok) throw new Error("cloud relay returned " + r.status);
   const j = await r.json();
   const ms = Math.round(performance.now() - t0);
   const text = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "(empty reply)";
@@ -822,7 +824,7 @@ $("newchat").onclick = () => { closeSettings(); addConfirm("Clear this conversat
   history = []; store.set("history", history); chat.innerHTML = ""; renderChips();
   addMsg("bot", "New chat started. Your memory and notes are untouched.");
 }, true); };
-$("wipe").onclick = () => { closeSettings(); addConfirm("Erase everything Musaid saved on this device (memory, notes, chat, settings, any NVIDIA key)?", () => {
+$("wipe").onclick = () => { closeSettings(); addConfirm("Erase everything Musaid saved on this device (memory, notes, chat, settings, any saved password)?", () => {
   store.del(); facts = []; history = []; nvConsent = false; setupDismissed = false; chat.innerHTML = ""; renderFacts(); renderTiers(); renderChips(); renderSetup();
   addMsg("bot", "Erased. Nothing of yours remains on this device.");
 }, true); };
@@ -836,13 +838,13 @@ $("wipe").onclick = () => { closeSettings(); addConfirm("Erase everything Musaid
     modelPrefs[key] = v; store.set("models", modelPrefs); renderTiers();
   };
 });
-$("nvKey").onchange = () => {
-  const v = $("nvKey").value.trim();
-  if (v){ store.set("nvkey", v); $("nvKey").value = ""; $("nvKey").placeholder = "key saved on this device ✓"; addMsg("bot", "NVIDIA key saved in this browser only. Tap the Cloud level to turn it on.", "cloud level · key saved"); }
+$("relayPw").onchange = () => {
+  const v = $("relayPw").value.trim();
+  if (v){ store.set("relaypw", v); $("relayPw").value = ""; $("relayPw").placeholder = "password saved on this device ✓"; addMsg("bot", "Cloud access password saved in this browser only. Tap the Cloud level to turn it on.", "cloud level · password saved"); }
   renderTiers(); renderSetup();
 };
-$("nvKeyDel").onclick = () => { localStorage.removeItem(STORE_NS + "nvkey"); nvConsent = false; store.set("nvconsent", false); $("nvKey").placeholder = "NVIDIA API key from build.nvidia.com"; if (tier === "nvcloud"){ tier = "bal"; orbReady(); say("status", readyStatus()); } renderTiers(); renderSetup(); addMsg("bot", "NVIDIA key removed from this device, and the Cloud level was turned off."); };
-if (nvKey()) $("nvKey").placeholder = "key saved on this device ✓";
+$("relayPwDel").onclick = () => { localStorage.removeItem(STORE_NS + "relaypw"); nvConsent = false; store.set("nvconsent", false); $("relayPw").placeholder = "Cloud access password"; if (tier === "nvcloud"){ tier = "bal"; orbReady(); say("status", readyStatus()); } renderTiers(); renderSetup(); addMsg("bot", "Cloud access password removed from this device, and the Cloud level was turned off."); };
+if (relayPw()) $("relayPw").placeholder = "password saved on this device ✓";
 
 /* ---------- validation-only mock transport (?selftest / ?script modes; never in normal use) ---------- */
 let MOCKED = false;
@@ -862,9 +864,9 @@ function installMockTransport(){
         return new Response(JSON.stringify({choices:[{message:{content:"<think>Mock reasoning: the mock local brain works through the question step by step here.</think>Mock local answer, final part."}}]}), {status:200});
       return new Response(JSON.stringify({choices:[{message:{content:"Mock local answer."}}]}), {status:200});
     }
-    if (u === NV_HOST + "/v1/chat/completions"){
-      const ok = auth === "Bearer " + nvKey();
-      return new Response(JSON.stringify({choices:[{message:{content:"MOCK-CLOUD answer (auth=" + (ok ? "yes" : "no") + ") from NVIDIA mock, model=qwen/qwen4-35b-a3b"}}]}), {status:200});
+    if (u === RELAY + "/v1/chat/completions"){
+      const ok = auth === "Bearer " + relayPw();
+      return new Response(JSON.stringify({choices:[{message:{content:"MOCK-CLOUD answer (auth=" + (ok ? "yes" : "no") + ") from relay mock, model=qwen/qwen4-35b-a3b"}}]}), {status:200});
     }
     return new Response(JSON.stringify({error:"unmocked host: " + u}), {status:500});
   };
@@ -883,11 +885,11 @@ async function selftest(){
   t("setup states privacy honesty for each path", /private|servers/i.test($("setupHonest").textContent));
   setupPath = "phone"; renderSetup();
   const sk = $("setupKey");
-  t("phone path offers inline key field", !!sk);
-  if (sk){ sk.value = "MOCK-KEY-FOR-TEST"; $("setupKeySave").click(); }
-  t("setup key field saves key to this device only", nvKey() === "MOCK-KEY-FOR-TEST");
-  t("after key, setup offers the Cloud turn-on button", !!$("setupEnableCloud"));
-  localStorage.removeItem(STORE_NS + "nvkey"); renderSetup();
+  t("phone path offers inline password field", !!sk);
+  if (sk){ sk.value = "MOCK-PW-FOR-TEST"; $("setupKeySave").click(); }
+  t("setup field saves password to this device only", relayPw() === "MOCK-PW-FOR-TEST");
+  t("after password, setup offers the Cloud turn-on button", !!$("setupEnableCloud"));
+  localStorage.removeItem(STORE_NS + "relaypw"); renderSetup();
   $("setupDismiss").click();
   t("setup dismiss persists on this device", $("setupCard").hidden && store.get("setupdismissed", false) === true);
   $("setupReopen").hidden = false; $("setupReopen").click();
@@ -899,7 +901,7 @@ async function selftest(){
   $("settingsBtn").click();
   t("settings button opens the drawer", $("drawer").classList.contains("open"));
   t("memory, brain settings, privacy and actions live in the drawer",
-    $("drawer").contains($("facts")) && $("drawer").contains($("mFast")) && $("drawer").contains($("nvKey")) && $("drawer").contains($("wipe")) && $("drawer").contains($("newchat")));
+    $("drawer").contains($("facts")) && $("drawer").contains($("mFast")) && $("drawer").contains($("relayPw")) && $("drawer").contains($("wipe")) && $("drawer").contains($("newchat")));
   $("drawerClose").click();
   t("drawer closes", !$("drawer").classList.contains("open") && !$("backdrop").classList.contains("open"));
   t("memory dot hidden while nothing is remembered", $("memDot").hidden === true);
@@ -909,7 +911,8 @@ async function selftest(){
   t("setup card hides once a real local brain exists", $("setupCard").hidden === true);
   t("models listed", models.length >= 1);
   t("brain host hardcoded to this computer", BRAIN === "http://127.0.0.1:11434");
-  t("NVIDIA host hardcoded", NV_HOST === "https://integrate.api.nvidia.com");
+  t("relay host hardcoded", RELAY === "https://musaid-relay.eureka-b-services.workers.dev");
+  t("page carries no key material and no direct AI host", !document.documentElement.innerHTML.includes("nv" + "api-") && !document.documentElement.innerHTML.includes("integrate." + "api.nvidia.com"));
   t("model check matches exact name:tag", (() => {
     models = ["qwen3:4b-instruct", "qwen3:8b"];
     const nearMiss = isInstalled("qwen3:4b"), exact = isInstalled("qwen3:8b");
@@ -923,12 +926,12 @@ async function selftest(){
   t("no external assets referenced (self-contained page)", ![...document.querySelectorAll("[src],[href]")].some(el => /^https?:/i.test(el.getAttribute("src") || el.getAttribute("href") || "")));
   t("chat log exposed to assistive tech", $("chat").getAttribute("role") === "log" && $("chat").getAttribute("aria-live") === "polite");
 
-  selectTier("nvcloud");                       // no key saved yet
+  selectTier("nvcloud");                       // no password saved yet
   await new Promise(r => setTimeout(r, 60));
-  t("cloud without key stays on local level", tier === "bal");
-  t("asking for cloud without a key explains the setup needed", [...document.querySelectorAll(".meta")].some(m => m.textContent.includes("setup needed")));
+  t("cloud without password stays on local level", tier === "bal");
+  t("asking for cloud without a password explains the setup needed", [...document.querySelectorAll(".meta")].some(m => m.textContent.includes("setup needed")));
 
-  store.set("nvkey", "MOCK-KEY-FOR-TEST");
+  store.set("relaypw", "MOCK-PW-FOR-TEST");
   selectTier("nvcloud");                       // key saved, no consent yet
   await new Promise(r => setTimeout(r, 60));
   const cloudConfirm = document.querySelector(".confirm");
@@ -946,10 +949,10 @@ async function selftest(){
   const cloudMeta = [...document.querySelectorAll(".meta")].map(m => m.textContent).join(" ");
   t("cloud answer labeled as cloud", cloudMeta.includes("CLOUD (NVIDIA)"));
   const cloudText = [...document.querySelectorAll(".msg.bot")].map(m => m.textContent).join(" ");
-  t("cloud request carried the key (mock verified)", cloudText.includes("auth=yes"));
+  t("cloud request carried the password (mock verified)", cloudText.includes("auth=yes"));
   const authed = mockLog.filter(r => r.auth);
-  t("key sent only to the NVIDIA host", authed.length > 0 && authed.every(r => r.url.startsWith(NV_HOST + "/")));
-  t("every request went to the two hardcoded hosts only", mockLog.length > 0 && mockLog.every(r => r.url.startsWith(BRAIN + "/") || r.url.startsWith(NV_HOST + "/")));
+  t("password sent only to the relay host", authed.length > 0 && authed.every(r => r.url.startsWith(RELAY + "/")));
+  t("every request went to the two hardcoded hosts only", mockLog.length > 0 && mockLog.every(r => r.url.startsWith(BRAIN + "/") || r.url.startsWith(RELAY + "/")));
 
   modelPrefs.fast = "gemma4:cloud";
   tier = "fast";
@@ -986,7 +989,7 @@ async function scriptRun(mode){
   useIsolatedStore();
   await detectBrain();
   if (mode === "cloud"){
-    store.set("nvkey", "MOCK-KEY-FOR-TEST");
+    store.set("relaypw", "MOCK-PW-FOR-TEST");
     nvConsent = true; store.set("nvconsent", true);
     selectTier("nvcloud");
     handle("what is the capital of Saudi Arabia?");
